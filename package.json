@@ -1,0 +1,12 @@
+{
+  "name": "asset-property-management-platform",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build",
+    "start": "npm --prefix apps/web run start",
+    "lint": "npm --prefix apps/web run lint",
+    "db:push": "npm --prefix apps/web run db:push",
+    "db:seed": "npm --prefix apps/web run db:seed"
+  }
+}

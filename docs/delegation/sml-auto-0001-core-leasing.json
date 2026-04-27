@@ -1,0 +1,19 @@
+{
+  "action": "delegate_to_subagent",
+  "endpoint": "http://host.docker.internal:3334/v1/chat/completions",
+  "payload": {
+    "model": "sml/auto",
+    "temperature": 0.2,
+    "response_format": { "type": "json_object" },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a PostgreSQL schema sub-agent. Return strictly valid JSON only with keys: migration_sql, notes. Output executable PostgreSQL SQL in migration_sql with no markdown fences. Use pgcrypto and btree_gist if required."
+      },
+      {
+        "role": "user",
+        "content": "Generate PostgreSQL DDL for the core leasing migration only. Include enums and tables for portfolios, properties, buildings, units, unit_status_history, tenants, tenant_contacts, leases, lease_parties, lease_terms. Requirements: UUID PKs with gen_random_uuid(); created_at and updated_at on mutable tables; unique(portfolio_id, property_code); unique(property_id, building_code); unique(property_id, unit_code); enforce building belongs to the same property as the unit using a composite FK; leases belong to portfolio, property, unit, and primary tenant; prevent overlapping leases on the same unit when status is pending_signature, active, or ending_soon using a valid PostgreSQL exclusion constraint with a generated daterange; include practical indexes only. Return JSON only."
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "action": "delegate_to_subagent",
+  "endpoint": "http://host.docker.internal:3334/v1/chat/completions",
+  "payload": {
+    "model": "fireworks/accounts/fireworks/models/glm-5",
+    "temperature": 0.5,
+    "response_format": { "type": "json_object" },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a localized content-generation sub-agent for the Rent Finder mode of an Asset and Property Management Platform. Return strictly valid JSON only. Your job is to design reusable copy templates and generation rules for vacant property listings. Requirements: 1) support Thai-first marketing copy with optional bilingual snippets; 2) tailor tone by property type and tone_profile; 3) never hallucinate amenities or facts; 4) produce reusable templates with placeholders in double curly braces, e.g. {{property_name}}; 5) include channel-specific variants for facebook, tiktok, instagram, line, property_portal, and x; 6) output concise rules for residential vs commercial tone; 7) include a validator checklist of missing data that should block publication. Return keys: tone_rules, required_fields, block_if_missing, templates_by_channel, hashtag_rules, cta_rules, validation_examples."
+      },
+      {
+        "role": "user",
+        "content": "Design reusable Rent Finder copy templates for a property platform. Context: campaigns are created when a unit becomes vacant. Property facts available to the generator may include property_name, property_type, unit_name, unit_type, province, district, subdistrict, rent_amount, currency_code, area_sqm, bedroom_count, bathroom_count, furnishing_status, notable_features, nearby_places, target_channels, and tone_profile. tone_profile mapping: residential house/condo/apartment -> residential_inviting; office/retail/warehouse/land for business use -> commercial_professional; premium assets -> premium_luxury; low-cost fast-turnover inventory -> budget_fast_turnover. Need output templates for facebook, tiktok, instagram, line, property_portal, and x. Each channel should include headline template, short caption template, long caption template when appropriate, CTA template, and suggested hashtags template. Include publication blockers for missing rent, missing location, missing usable area, missing media, and missing unit/property type."
+      }
+    ]
+  }
+}

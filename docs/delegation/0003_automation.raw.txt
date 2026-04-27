@@ -1,0 +1,85 @@
+```sql
+CREATE TABLE IF NOT EXISTS documents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    related_type VARCHAR(255),
+    related_id UUID,
+    document_type VARCHAR(255),
+    document_data JSONB,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS rent_finder_campaigns (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    unit_id UUID NOT NULL,
+    property_id UUID NOT NULL,
+    trigger_source VARCHAR(255),
+    campaign_status VARCHAR(255),
+    tone_profile VARCHAR(255),
+    copy VARCHAR(255),
+    payload JSONB,
+    opened_at timestamptz,
+    closed_at timestamptz,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(),
+    CONSTRAINT fk_rent_finder_campaigns_unit FOREIGN KEY (unit_id) REFERENCES units(id),
+    CONSTRAINT fk_rent_finder_campaigns_property FOREIGN KEY (property_id) REFERENCES properties(id)
+);
+
+CREATE TABLE IF NOT EXISTS listing_channels (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    channel_name VARCHAR(255) NOT NULL,
+    channel_type VARCHAR(255) NOT NULL,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS campaign_publications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    campaign_id UUID NOT NULL,
+    channel_id UUID NOT NULL,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(),
+    CONSTRAINT fk_campaign_publications_campaign FOREIGN KEY (campaign_id) REFERENCES rent_finder_campaigns(id),
+    CONSTRAINT fk_campaign_publications_channel FOREIGN KEY (channel_id) REFERENCES listing_channels(id),
+    UNIQUE (campaign_id, channel_id)
+);
+
+CREATE TABLE IF NOT EXISTS leads (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    campaign_id UUID,
+    channel_id UUID,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(),
+    CONSTRAINT fk_leads_campaign FOREIGN KEY (campaign_id) REFERENCES rent_finder_campaigns(id),
+    CONSTRAINT fk_leads_channel FOREIGN KEY (channel_id) REFERENCES listing_channels(id)
+);
+
+CREATE TABLE IF NOT EXISTS automation_runs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    idempotency_key VARCHAR(255) NOT NULL,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    before_json JSONB,
+    after_json JSONB,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now()
+);
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- SEED_START
+INSERT INTO listing_channels (channel_name, channel_type) VALUES
+    ('Facebook', 'social_media'),
+    ('X', 'unknown'),
+    ('Instagram', 'social_media'),
+    ('TikTok', 'social_media'),
+    ('Line', 'messaging'),
+    ('Property Portal', 'portal'),
+    ('Internal Site', 'portal'),
+    ('Broker Network', 'portal');
+```

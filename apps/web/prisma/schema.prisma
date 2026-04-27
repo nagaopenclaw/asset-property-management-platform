@@ -1,0 +1,536 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum PropertyType {
+  LAND
+  HOUSE
+  APARTMENT_BUILDING
+  CONDO_UNIT
+  COMMERCIAL_BUILDING
+  WAREHOUSE
+  OFFICE
+  MIXED_USE
+  OTHER
+}
+
+enum OwnershipType {
+  FREEHOLD
+  LEASEHOLD
+  MANAGED
+}
+
+enum PropertyStatus {
+  ACTIVE
+  INACTIVE
+  DISPOSED
+}
+
+enum UnitType {
+  WHOLE_PROPERTY
+  ROOM
+  APARTMENT
+  CONDO
+  OFFICE_SUITE
+  RETAIL_SPACE
+  WAREHOUSE_BAY
+  LAND_PLOT
+  PARKING_SPACE
+  OTHER
+}
+
+enum OccupancyStatus {
+  OCCUPIED
+  VACANT
+  RESERVED
+  MAINTENANCE
+  BLOCKED
+}
+
+enum ListingStatus {
+  NOT_READY
+  READY_TO_LIST
+  LISTED
+  PAUSED
+  LEASED
+}
+
+enum TenantType {
+  INDIVIDUAL
+  COMPANY
+}
+
+enum LeaseType {
+  RESIDENTIAL
+  COMMERCIAL
+  LAND
+  STORAGE
+  PARKING
+  MIXED
+}
+
+enum LeaseStatus {
+  DRAFT
+  PENDING_SIGNATURE
+  ACTIVE
+  ENDING_SOON
+  EXPIRED
+  TERMINATED
+  RENEWED
+  CANCELLED
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  CUSTOM
+}
+
+enum ScheduleType {
+  RENT
+  SERVICE_FEE
+  UTILITY
+  MIXED
+}
+
+enum PaymentScheduleStatus {
+  PENDING
+  BILLED
+  PARTIALLY_PAID
+  PAID
+  SKIPPED
+  CANCELLED
+}
+
+enum CampaignStatus {
+  DRAFT
+  COPY_GENERATING
+  AWAITING_REVIEW
+  APPROVED
+  PUBLISHING
+  LIVE
+  PAUSED
+  CLOSED
+  CONVERTED
+}
+
+enum ToneProfile {
+  RESIDENTIAL_INVITING
+  COMMERCIAL_PROFESSIONAL
+  PREMIUM_LUXURY
+  BUDGET_FAST_TURNOVER
+}
+
+enum PublicationStatus {
+  DRAFT
+  READY_TO_POST
+  POSTED
+  RETRY
+  LEAD_RECEIVED
+  CLOSED
+  FAILED
+  ARCHIVED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  FOLLOW_UP_NEEDED
+  VIEWING_SCHEDULED
+  NEGOTIATING
+  RENTED
+  LOST
+}
+
+enum GhostJobStatus {
+  QUEUED
+  RUNNING
+  SUCCESS
+  FAILED
+  ACTION_REQUIRED
+  TIMEOUT
+}
+
+model GhostOperatorJob {
+  id               String              @id @default(uuid())
+  campaignId       String
+  campaign         RentFinderCampaign  @relation("GhostCampaign", fields: [campaignId], references: [id], onDelete: Cascade)
+  publicationId    String
+  publication      CampaignPublication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  platform         String
+  status           GhostJobStatus      @default(QUEUED)
+  externalUrl      String?
+  errorCode        String?
+  errorMessage     String?
+  screenshotPath   String?
+  actionRequired   String?
+  actionDetail     String?
+  durationMs       Int?
+  logs             String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([campaignId])
+  @@index([publicationId])
+  @@index([status])
+}
+
+enum ListingChannelType {
+  FACEBOOK
+  X
+  INSTAGRAM
+  TIKTOK
+  LINE
+  PROPERTY_PORTAL
+  INTERNAL_SITE
+  BROKER_NETWORK
+}
+
+enum LeaseUploadStatus {
+  UPLOADED
+  EXTRACTED
+  REVIEWED
+  SAVED
+  FAILED
+}
+
+enum MaintenanceRequestStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum MaintenanceRequestPriority {
+  LOW
+  MEDIUM
+  URGENT
+  EMERGENCY
+}
+
+model Portfolio {
+  id              String     @id @default(uuid())
+  code            String     @unique
+  name            String
+  legalOwnerName  String?
+  taxId           String?
+  defaultCurrency String     @default("THB")
+  timezone        String     @default("Asia/Bangkok")
+  notes           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  properties      Property[]
+}
+
+model Property {
+  id                        String               @id @default(uuid())
+  portfolioId               String
+  portfolio                 Portfolio            @relation(fields: [portfolioId], references: [id], onDelete: Restrict)
+  propertyCode              String
+  propertyName              String
+  propertyType              PropertyType
+  ownershipType             OwnershipType        @default(FREEHOLD)
+  titleReference            String?
+  addressLine1              String?
+  addressLine2              String?
+  subdistrict               String?
+  district                  String?
+  province                  String?
+  postalCode                String?
+  countryCode               String               @default("TH")
+  latitude                  Float?
+  longitude                 Float?
+  usableAreaSqm             Float?
+  landAreaSqm               Float?
+  bedroomCount              Int?
+  bathroomCount             Int?
+  floorCount                Int?
+  parkingCount              Int?
+  furnishingStatus          String?
+  status                    PropertyStatus       @default(ACTIVE)
+  defaultListingTitle       String?
+  defaultListingDescription String?
+  notes                     String?
+  createdAt                 DateTime             @default(now())
+  updatedAt                 DateTime             @updatedAt
+  units                     Unit[]
+  leases                    Lease[]
+  campaigns                 RentFinderCampaign[]
+  uploads                   LeaseUpload[]
+  maintenanceRequests       MaintenanceRequest[]
+
+  @@unique([portfolioId, propertyCode])
+}
+
+model Unit {
+  id                    String               @id @default(uuid())
+  propertyId            String
+  property              Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unitCode              String
+  unitName              String?
+  unitType              UnitType
+  floorLabel            String?
+  areaSqm               Float?
+  bedroomCount          Int?
+  bathroomCount         Int?
+  maxOccupancy          Int?
+  marketRentAmount      Float?
+  minimumRentAmount     Float?
+  securityDepositAmount Float?
+  currencyCode          String               @default("THB")
+  occupancyStatus       OccupancyStatus      @default(VACANT)
+  listingStatus         ListingStatus        @default(NOT_READY)
+  availableFrom         DateTime?
+  vacancyReason         String?
+  internalNotes         String?
+  publicSummary         String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  leases                Lease[]
+  paymentSchedules      PaymentSchedule[]
+  campaigns             RentFinderCampaign[]
+  leads                 CampaignLead[]
+  statusHistory         UnitStatusHistory[]
+  uploads               LeaseUpload[]
+  maintenanceRequests   MaintenanceRequest[]
+
+  @@unique([propertyId, unitCode])
+}
+
+model UnitStatusHistory {
+  id                     String           @id @default(uuid())
+  unitId                 String
+  unit                   Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  previousOccupancy      OccupancyStatus?
+  newOccupancy           OccupancyStatus?
+  previousListing        ListingStatus?
+  newListing             ListingStatus?
+  changeReason           String?
+  effectiveAt            DateTime         @default(now())
+  createdAt              DateTime         @default(now())
+}
+
+model Tenant {
+  id               String      @id @default(uuid())
+  tenantType       TenantType  @default(INDIVIDUAL)
+  legalName        String
+  displayName      String?
+  firstName        String?
+  lastName         String?
+  primaryPhone     String?
+  secondaryPhone   String?
+  email            String?
+  nationality      String?
+  billingAddress   String?
+  notes            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  leases           Lease[]
+  payments         Payment[]
+}
+
+model Lease {
+  id                    String           @id @default(uuid())
+  leaseCode             String           @unique
+  propertyId            String
+  property              Property         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  unitId                String
+  unit                   Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  primaryTenantId       String
+  primaryTenant         Tenant           @relation(fields: [primaryTenantId], references: [id], onDelete: Restrict)
+  leaseType             LeaseType        @default(RESIDENTIAL)
+  status                LeaseStatus      @default(DRAFT)
+  signedDate            DateTime?
+  startDate             DateTime
+  endDate               DateTime
+  handoverDate          DateTime?
+  moveOutDate           DateTime?
+  billingCycle          BillingCycle     @default(MONTHLY)
+  rentAmount            Float
+  serviceFeeAmount      Float            @default(0)
+  utilityDepositAmount  Float            @default(0)
+  securityDepositAmount Float            @default(0)
+  paymentDueDay         Int              @default(1)
+  autoGenerateSchedule  Boolean          @default(true)
+  renewalOptionText     String?
+  terminationNoticeDays Int?
+  contractFileUrl       String?
+  remarks               String?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  paymentSchedules      PaymentSchedule[]
+  payments              Payment[]
+  uploads               LeaseUpload[]
+}
+
+model PaymentSchedule {
+  id             String                @id @default(uuid())
+  leaseId        String
+  lease          Lease                 @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  unitId         String
+  unit           Unit                  @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  scheduleType   ScheduleType          @default(RENT)
+  installmentNo  Int
+  periodStart    DateTime
+  periodEnd      DateTime
+  dueDate        DateTime
+  expectedAmount Float
+  status         PaymentScheduleStatus @default(PENDING)
+  paymentId      String?
+  payment        Payment?              @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([leaseId, installmentNo, scheduleType])
+}
+
+model Payment {
+  id           String            @id @default(uuid())
+  leaseId      String?
+  lease        Lease?            @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  tenantId     String?
+  tenant       Tenant?           @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  amount       Float
+  paymentMethod String           @default("bank_transfer")
+  referenceNo  String?
+  notes        String?
+  receivedAt   DateTime          @default(now())
+  createdAt    DateTime          @default(now())
+  schedules    PaymentSchedule[]
+}
+
+model ListingChannel {
+  id           String               @id @default(uuid())
+  channelCode  String               @unique
+  channelName  String
+  channelType  ListingChannelType
+  isActive     Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  publications CampaignPublication[]
+  leads        CampaignLead[]
+}
+
+model RentFinderCampaign {
+  id                  String                @id @default(uuid())
+  unitId              String
+  unit                Unit                  @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  propertyId          String
+  property            Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  triggerSource       String                @default("manual")
+  campaignStatus      CampaignStatus        @default(DRAFT)
+  toneProfile         ToneProfile
+  targetRentAmount    Float?
+  thaiHeadline        String?
+  thaiBody            String?
+  englishHeadline     String?
+  englishBody         String?
+  generatedPayloadJson String?
+  locationSummary     String?
+  contactMethod       String?
+  contactValue        String?
+  mapUrl              String?
+  mediaCount          Int?
+  notes               String?
+  operatorNotes       String?
+  openedAt            DateTime              @default(now())
+  closedAt            DateTime?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  publications        CampaignPublication[]
+  leads               CampaignLead[]
+  ghostJobs           GhostOperatorJob[]  @relation("GhostCampaign")
+}
+
+model CampaignPublication {
+  id                  String             @id @default(uuid())
+  campaignId          String
+  campaign            RentFinderCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  channelId           String
+  channel             ListingChannel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  publicationStatus   PublicationStatus  @default(DRAFT)
+  platformPayloadJson String?
+  externalUrl         String?
+  operatorNotes       String?
+  postedAt            DateTime?
+  leadReceivedAt      DateTime?
+  lastError           String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  leads               CampaignLead[]
+  ghostJobs           GhostOperatorJob[]
+
+  @@unique([campaignId, channelId])
+}
+
+model CampaignLead {
+  id              String               @id @default(uuid())
+  campaignId      String
+  campaign        RentFinderCampaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  unitId          String
+  unit            Unit                 @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  publicationId   String?
+  publication     CampaignPublication? @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  sourceChannelId String?
+  sourceChannel   ListingChannel?      @relation(fields: [sourceChannelId], references: [id], onDelete: SetNull)
+  contactName     String
+  contactMethod   String?
+  contactValue    String?
+  inquiryDate     DateTime             @default(now())
+  status          LeadStatus           @default(NEW)
+  notes           String?
+  outcome         String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+}
+
+model LeaseUpload {
+  id                    String            @id @default(uuid())
+  propertyId            String?
+  property              Property?         @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  unitId                String?
+  unit                  Unit?             @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  leaseId               String?
+  lease                 Lease?            @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  originalName          String
+  storedFileName        String            @unique
+  mimeType              String
+  fileUrl               String
+  rawText               String?
+  extractedJson         String?
+  extractedTenantName   String?
+  extractedLeaseStart   DateTime?
+  extractedLeaseEnd     DateTime?
+  extractedRentAmount   Float?
+  extractedDueDay       Int?
+  extractedDeposit      Float?
+  extractedNotes        String?
+  status                LeaseUploadStatus @default(UPLOADED)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+}
+
+model MaintenanceRequest {
+  id          String                     @id @default(uuid())
+  propertyId  String
+  property    Property                   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unitId      String
+  unit        Unit                       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  status      MaintenanceRequestStatus   @default(PENDING)
+  priority    MaintenanceRequestPriority @default(MEDIUM)
+  imageUrls   String                     @default("[]")
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+
+  @@index([propertyId])
+  @@index([unitId])
+  @@index([status])
+  @@index([priority])
+}

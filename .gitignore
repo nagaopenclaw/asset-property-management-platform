@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+
+# Environment files (contain secrets)
+.env
+.env.*
+!.env.example
+
+# Build
+dist/
+build/
+*.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Prisma
+apps/web/prisma/migrations/
+
+# Tunnel scripts (local only)
+tunnel.js
+tunnel.mjs
+tunnel-cf.js
+
+# Test repro files
+test_repro.js
+
+# Logs
+*.log
+npm-debug.log*
+
+# Credentials & secrets
+ghost-operator/credentials.txt
+
+# Database (dev only)
+*.db
+*.db-journal
+
+# Uploaded lease PDFs
+apps/web/private/uploads/

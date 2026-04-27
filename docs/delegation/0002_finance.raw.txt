@@ -1,0 +1,107 @@
+```sql
+CREATE TABLE IF NOT EXISTS charges (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    lease_id UUID NOT NULL,
+    unit_id UUID NOT NULL,
+    tenant_id UUID NOT NULL,
+    charge_type VARCHAR(50) NOT NULL CHECK (charge_type IN ('rent', 'utility', 'late_fee', 'penalty')),
+    charge_status VARCHAR(50) NOT NULL DEFAULT 'pending' CHECK (charge_status IN ('pending', 'paid', 'overdue')),
+    amount NUMERIC(14,2) NOT NULL,
+    due_date DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS payment_schedules (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    lease_id UUID NOT NULL,
+    unit_id UUID NOT NULL,
+    tenant_id UUID NOT NULL,
+    schedule_type VARCHAR(50) NOT NULL CHECK (schedule_type IN ('monthly', 'quarterly', 'annually')),
+    schedule_status VARCHAR(50) NOT NULL DEFAULT 'pending' CHECK (schedule_status IN ('pending', 'paid', 'overdue')),
+    amount NUMERIC(14,2) NOT NULL,
+    due_date DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    lease_id UUID NOT NULL,
+    unit_id UUID NOT NULL,
+    tenant_id UUID NOT NULL,
+    payment_method VARCHAR(50) NOT NULL CHECK (payment_method IN ('cash', 'credit_card', 'bank_transfer')),
+    payment_status VARCHAR(50) NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid', 'overdue')),
+    gross_amount NUMERIC(14,2) NOT NULL,
+    received_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS payment_allocations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    payment_id UUID NOT NULL,
+    charge_id UUID NOT NULL,
+    allocated_amount NUMERIC(14,2) NOT NULL CHECK (allocated_amount <= (SELECT gross_amount FROM payments WHERE id = payment_id) AND allocated_amount <= (SELECT amount FROM charges WHERE id = charge_id)),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT fk_payment_id FOREIGN KEY (payment_id) REFERENCES payments(id),
+    CONSTRAINT fk_charge_id FOREIGN KEY (charge_id) REFERENCES charges(id),
+    UNIQUE (payment_id, charge_id)
+);
+
+CREATE TABLE IF NOT EXISTS deposits (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    lease_id UUID NOT NULL,
+    unit_id UUID NOT NULL,
+    tenant_id UUID NOT NULL,
+    deposit_type VARCHAR(50) NOT NULL CHECK (deposit_type IN ('security_deposit', 'utility_deposit')),
+    deposit_status VARCHAR(50) NOT NULL DEFAULT 'pending' CHECK (deposit_status IN ('pending', 'paid', 'overdue')),
+    amount NUMERIC(14,2) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_charges_due_date ON charges (due_date);
+CREATE INDEX idx_payment_schedules_due_date ON payment_schedules (due_date);
+CREATE INDEX idx_payments_received_at ON payments (received_at);
+CREATE INDEX idx_payments_status ON payments (payment_status);
+CREATE INDEX idx_payment_allocations_payment_id ON payment_allocations (payment_id);
+CREATE INDEX idx_payment_allocations_charge_id ON payment_allocations (charge_id);
+CREATE INDEX idx_deposits_status ON deposits (deposit_status);
+```
+
+```sql
+-- Trigger to check allocated totals in payment_allocations
+CREATE OR REPLACE FUNCTION check_allocated_totals()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (SELECT SUM(allocated_amount) FROM payment_allocations WHERE payment_id = NEW.payment_id) > (SELECT gross_amount FROM payments WHERE id = NEW.payment_id) THEN
+        RAISE EXCEPTION 'Allocated totals cannot exceed payment gross amount';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER check_allocated_totals_trigger
+BEFORE INSERT OR UPDATE ON payment_allocations
+FOR EACH ROW
+EXECUTE PROCEDURE check_allocated_totals();
+
+-- Trigger to check allocated totals in payment_allocations when charge is updated
+CREATE OR REPLACE FUNCTION check_allocated_totals_on_charge_update()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (SELECT SUM(allocated_amount) FROM payment_allocations WHERE charge_id = NEW.id) > (SELECT amount FROM charges WHERE id = NEW.id) THEN
+        RAISE EXCEPTION 'Allocated totals cannot exceed charge amount';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER check_allocated_totals_on_charge_update_trigger
+BEFORE UPDATE ON charges
+FOR EACH ROW
+WHEN (NEW.amount IS DISTINCT FROM OLD.amount)
+EXECUTE PROCEDURE check_allocated_totals_on_charge_update();
+```

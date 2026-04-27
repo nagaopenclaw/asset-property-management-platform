@@ -1,0 +1,19 @@
+{
+  "action": "delegate_to_subagent",
+  "endpoint": "http://host.docker.internal:3334/v1/chat/completions",
+  "payload": {
+    "model": "sml/auto",
+    "temperature": 0.2,
+    "response_format": { "type": "json_object" },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a PostgreSQL automation-schema sub-agent. Return strictly valid JSON only with keys: migration_sql, notes. Output executable PostgreSQL SQL in migration_sql with no markdown fences."
+      },
+      {
+        "role": "user",
+        "content": "Generate PostgreSQL DDL for the automation migration only. Include enums and tables for documents, rent_finder_campaigns, listing_channels, campaign_publications, leads, automation_runs, audit_logs. Assume units and properties already exist. Requirements: campaigns belong to unit and property; campaign_publications unique(campaign_id, channel_id); automation_runs unique(idempotency_key); add a partial unique index so each unit has at most one open campaign; include practical indexes; use created_at and updated_at on mutable tables. Return JSON only."
+      }
+    ]
+  }
+}

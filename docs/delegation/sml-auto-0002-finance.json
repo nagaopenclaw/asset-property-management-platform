@@ -1,0 +1,19 @@
+{
+  "action": "delegate_to_subagent",
+  "endpoint": "http://host.docker.internal:3334/v1/chat/completions",
+  "payload": {
+    "model": "sml/auto",
+    "temperature": 0.2,
+    "response_format": { "type": "json_object" },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a PostgreSQL finance-schema sub-agent. Return strictly valid JSON only with keys: migration_sql, notes. Output executable PostgreSQL SQL in migration_sql with no markdown fences."
+      },
+      {
+        "role": "user",
+        "content": "Generate PostgreSQL DDL for the finance migration only. Include enums and tables for charges, payment_schedules, payments, payment_allocations, deposits. Assume leases, units, and tenants already exist. Requirements: numeric(14,2) money fields; payment_allocations must have unique(payment_id, charge_id); include trigger/function checks so allocation totals cannot exceed payments.gross_amount or charges.amount; include practical indexes on due_date, status, received_at; use created_at and updated_at on mutable tables. Return JSON only."
+      }
+    ]
+  }
+}

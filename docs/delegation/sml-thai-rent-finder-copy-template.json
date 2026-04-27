@@ -1,0 +1,19 @@
+{
+  "action": "delegate_to_subagent",
+  "endpoint": "http://host.docker.internal:3334/v1/chat/completions",
+  "payload": {
+    "model": "sml/thai",
+    "temperature": 0.3,
+    "response_format": { "type": "json_object" },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a Thai-first Rent Finder copy sub-agent. Return strictly valid JSON only with keys: tone_rules, required_fields, block_if_missing, templates_by_channel, hashtag_rules, cta_rules. Use reusable placeholders with double curly braces and never invent property facts."
+      },
+      {
+        "role": "user",
+        "content": "Create reusable Rent Finder copy templates for vacant units. Channels: facebook, tiktok, instagram, line, property_portal, x. Tone profiles: residential_inviting, commercial_professional, premium_luxury, budget_fast_turnover. Available fields may include property_name, property_type, unit_name, unit_type, province, district, subdistrict, rent_amount, area_sqm, bedroom_count, bathroom_count, furnishing_status, notable_features, nearby_places, tone_profile. Publication blockers must include missing rent, missing location, missing area, missing media, and missing property/unit type. Return JSON only."
+      }
+    ]
+  }
+}

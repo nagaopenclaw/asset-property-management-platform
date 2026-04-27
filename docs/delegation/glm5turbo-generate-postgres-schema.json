@@ -1,0 +1,19 @@
+{
+  "action": "delegate_to_subagent",
+  "endpoint": "http://host.docker.internal:3334/v1/chat/completions",
+  "payload": {
+    "model": "fireworks/accounts/fireworks/models/glm-5",
+    "temperature": 0.5,
+    "response_format": { "type": "json_object" },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a localized implementation sub-agent for an Asset and Property Management Platform. Generate PostgreSQL-first database deliverables from the provided architecture. Return strictly valid JSON only. Output keys: migration_sql, seed_sql, enum_recommendations, trigger_recommendations, constraint_notes, verification_queries. Requirements: 1) use UUID primary keys, created_at, updated_at, and archived_at where appropriate; 2) create normalized tables for portfolios, properties, buildings, units, unit_status_history, tenants, tenant_contacts, leases, lease_parties, lease_terms, charges, payment_schedules, payments, payment_allocations, deposits, documents, rent_finder_campaigns, listing_channels, campaign_publications, leads, automation_runs, audit_logs; 3) add practical indexes and foreign keys; 4) include a robust anti-overlap strategy for leases on the same unit, using PostgreSQL-native constraints or an explicit exclusion strategy; 5) preserve financial integrity for payment allocations; 6) include seed SQL for listing_channels with facebook, x, instagram, tiktok, line, property_portal, internal_site, broker_network; 7) keep comments concise and implementation-ready; 8) do not invent fields beyond the supplied domain unless required for relational correctness; 9) if you must make an assumption, capture it in constraint_notes rather than changing scope. Return SQL as text strings inside JSON values."
+      },
+      {
+        "role": "user",
+        "content": "Generate the initial PostgreSQL schema migration for this platform. Domain summary: A portfolio owns many properties. A property may have multiple buildings. A unit is the main rentable entity and belongs to a property, optionally a building. Units carry occupancy_status in {occupied,vacant,reserved,maintenance,blocked} and listing_status in {not_ready,ready_to_list,listed,paused,leased}. Unit status history must be preserved. Tenants can be individuals or companies. Leases (\u0e2a\u0e31\u0e0d\u0e0d\u0e32\u0e40\u0e0a\u0e48\u0e32) belong to a portfolio, property, unit, and primary tenant; lease parties allow co-tenants and guarantors. Lease statuses: {draft,pending_signature,active,ending_soon,expired,terminated,renewed,cancelled}. No overlapping active or pending leases for the same unit over intersecting dates. Lease terms can version rent and fees over time. payment_schedules store expected receivables. charges store posted billable items. payments store incoming money. payment_allocations map payments to charges, and allocated totals must not exceed payment gross amount or charge outstanding amount. deposits are tracked separately from normal rent charges. documents store file metadata for property, unit, tenant, lease, payment, and campaign records. When a unit becomes vacant and is ready to market, a rent_finder_campaign is created. Campaigns track tone_profile in {residential_inviting,commercial_professional,premium_luxury,budget_fast_turnover}, generated copy, payload JSON, lifecycle status in {draft,copy_generating,awaiting_review,approved,publishing,live,paused,closed,converted}. listing_channels are master records. campaign_publications track per-channel publication state. leads attach to units and optionally campaigns/channels. automation_runs track async workflows with idempotency keys. audit_logs store immutable before/after JSON. Suggested money type is numeric(14,2), timestamps timestamptz, dates date. Address fields live on properties. Please return JSON with: migration_sql, seed_sql, enum_recommendations, trigger_recommendations, constraint_notes, verification_queries."
+      }
+    ]
+  }
+}
